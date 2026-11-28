@@ -516,6 +516,45 @@ test("free-text questions reach the model as responses, not completed decisions"
   }
 });
 
+test("a written reply blocks another questionnaire until a user message arrives", async () => {
+  const run = await openQuestionnaire(batch);
+  run.input("1", "3", "what do you recommend here?", ENTER, ENTER);
+  await run.result;
+
+  const onMessage = run.listeners.get("message_start");
+  onMessage?.({ message: { role: "custom" } }, { mode: "tui", hasUI: true });
+  const followUp = { questions: [batch.questions[1]] };
+  const repeat = questionnaireContext();
+  const retry = run.tool.execute(
+    "ask-2",
+    followUp,
+    undefined,
+    undefined,
+    repeat.ctx,
+  );
+  await Promise.race([repeat.mounted, retry]);
+  if (repeat.component) {
+    repeat.component.handleInput(ESC);
+    await retry;
+    assert.fail("A second questionnaire opened before a user message");
+  }
+  assert.match((await retry).content[0].text, /respond.*in chat/i);
+
+  const next = questionnaireContext();
+  onMessage?.({ message: { role: "user" } }, next.ctx);
+  const result = run.tool.execute(
+    "ask-3",
+    followUp,
+    undefined,
+    undefined,
+    next.ctx,
+  );
+  await Promise.race([next.mounted, result]);
+  assert.ok(next.component, "A new user message should allow a questionnaire");
+  next.component.handleInput("1");
+  assert.equal((await result).details.answers[0].answer, "Low");
+});
+
 test("multi-select combines checked options and custom text without advancing on a toggle", async () => {
   const run = await openQuestionnaire({
     ...batch,

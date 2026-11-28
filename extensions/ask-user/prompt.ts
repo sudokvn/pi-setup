@@ -25,7 +25,7 @@ export const ASK_USER_PROMPT_SNIPPET =
   "Ask the user one or up to 4 batched multiple-choice questions (2-5 options each, plus a free-form answer)";
 
 const FREE_TEXT_GUIDANCE =
-  "Free-form ask-user text may be a question, correction, or refusal. Do not assume it resolves the requested decision or authorization. Answer clarification questions in plain text before proceeding or asking another decision question.";
+  "Free-form ask-user text may be a question, correction, or refusal. Do not assume it resolves the requested decision or authorization. Answer clarification questions in plain text before proceeding or asking another decision question. Wait for a new user message before calling ask-user again.";
 
 /** Guides the model to request needed decisions and interpret responses without assuming consent. */
 export const ASK_USER_PROMPT_GUIDELINES = [
@@ -45,6 +45,13 @@ export type ReportedAnswer = {
   | { wasCustom: boolean; index?: number; selected?: never }
   | { selected: string[]; wasCustom?: never; index?: never }
 );
+
+export function hasWrittenAnswer(answer: ReportedAnswer) {
+  return (
+    answer.answer.length > 0 &&
+    (answer.wasCustom === true || answer.selected !== undefined)
+  );
+}
 
 function describeMultiAnswer(selected: string[], custom: string) {
   const parts = [];
@@ -86,11 +93,7 @@ export function buildAskUserResultMessage(
       ].join("\n");
     case "batch":
       return [
-        ...(outcome.answers.some(
-          (answer) =>
-            (answer.wasCustom || answer.selected !== undefined) &&
-            answer.answer,
-        )
+        ...(outcome.answers.some(hasWrittenAnswer)
           ? [FREE_TEXT_GUIDANCE, ""]
           : []),
         "User responded:",

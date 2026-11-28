@@ -35,6 +35,7 @@ import {
   ASK_USER_PROMPT_SNIPPET,
   ASK_USER_TOOL_DESCRIPTION,
   buildAskUserResultMessage,
+  hasWrittenAnswer,
   type ReportedAnswer,
 } from "./prompt.ts";
 
@@ -245,6 +246,7 @@ function answerText(answer: AskUserAnswer) {
 
 export default function askUser(pi: ExtensionAPI) {
   let hiddenWithoutUI = false;
+  let awaitingUserMessage = false;
   const reconcileTool = (_event: unknown, ctx: ExtensionContext) => {
     const active = pi.getActiveTools();
     const available = ctx.mode === "tui" && ctx.hasUI;
@@ -257,12 +259,19 @@ export default function askUser(pi: ExtensionAPI) {
         pi.setActiveTools([...active, "ask-user"]);
     }
   };
-  pi.on("session_start", reconcileTool);
+  pi.on("session_start", (event, ctx) => {
+    awaitingUserMessage = false;
+    reconcileTool(event, ctx);
+  });
   pi.on("before_agent_start", reconcileTool);
+  pi.on("message_start", ({ message }) => {
+    if (message.role === "user") awaitingUserMessage = false;
+  });
 
   pi.registerTool({
     name: "ask-user",
     label: "Ask User",
+    executionMode: "sequential",
     description: ASK_USER_TOOL_DESCRIPTION,
     promptSnippet: ASK_USER_PROMPT_SNIPPET,
     promptGuidelines: ASK_USER_PROMPT_GUIDELINES,
@@ -289,6 +298,19 @@ export default function askUser(pi: ExtensionAPI) {
 
       if (signal?.aborted) {
         return reply(buildAskUserResultMessage({ kind: "cancelled" }));
+      }
+
+      if (awaitingUserMessage) {
+        return {
+          content: [
+            {
+              type: "text",
+              text: "The user wrote a reply in the previous questionnaire. Respond to it in chat. Wait for a new user message before calling ask-user again.",
+            },
+          ],
+          details: undefined,
+          isError: true,
+        };
       }
 
       const showQuestions = (uiSignal: AbortSignal) =>
@@ -912,6 +934,7 @@ export default function askUser(pi: ExtensionAPI) {
         return reply(buildAskUserResultMessage({ kind: "dismissed" }));
       }
 
+      awaitingUserMessage = result.answers.some(hasWrittenAnswer);
       const [answer] = result.answers;
       if (result.answers.length === 1) {
         if (answer.selected !== undefined) {

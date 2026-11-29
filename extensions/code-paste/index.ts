@@ -67,10 +67,6 @@ export default function codePasteExtension(pi: ExtensionAPI) {
       }
       // Pasting keeps Pi's paste handling, which collapses long blocks.
       ctx.ui.pasteToEditor(codePaste(code, ctx.ui.getEditorText()));
-      // Pi redraws after a key press, which happened before the clipboard
-      // read finished, and pasteToEditor() does not redraw. Clearing an unset
-      // status is invisible but makes Pi redraw the editor.
-      ctx.ui.setStatus("code-paste", undefined);
     },
   });
 }

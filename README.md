@@ -5,10 +5,11 @@ Personal [Pi](https://pi.dev/) package based on
 
 ## Installation
 
-Install a reviewed release globally:
+Choose a reviewed [release tag](https://github.com/sudokvn/pi-setup/tags).
+Replace `vX.Y.Z` with that tag to install the package globally:
 
 ```sh
-pi install git:github.com/sudokvn/pi-setup@v0.5.1
+pi install git:github.com/sudokvn/pi-setup@vX.Y.Z
 ```
 
 Pi manages the checkout and runtime dependencies. Do not clone this repository

@@ -161,7 +161,7 @@ function questionnaireContext(rows = 24, mountError?: Error) {
     sessionManager.getSessionName,
   );
   programStatus.handleEvent({ type: "agent_start" });
-  const editor = { getText: () => "", setText() {} };
+  const editor = { getText: () => "", setText() {}, invalidate() {} };
   // Exercise Pi's real mount, status deduplication and disposal order, not just the factory.
   const mode = {
     editor,

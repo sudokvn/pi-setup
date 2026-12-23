@@ -4,7 +4,7 @@
  * Everything here is synchronous and side-effect free so the exact argv
  * passed to the child process can be asserted in tests. Patterns are always
  * placed after a `--` separator so user-controlled input cannot become a
- * flag, and paths are normalized (leading `@`, `~` expansion) before use.
+ * flag.
  */
 
 import { homedir } from "node:os";
@@ -19,10 +19,8 @@ export const RG_MAX_CONTEXT = 20;
 export const FUZZY_DEFAULT_LIMIT = 100;
 export const FUZZY_MAX_LIMIT = 1000;
 
-/** Some models prefix path arguments with @; built-in tools strip it, so do we. */
 export function normalizeSearchPath(raw: string) {
-  let path = raw.trim();
-  if (path.startsWith("@")) path = path.slice(1);
+  const path = raw.trim();
   if (path === "~") return homedir();
   if (path.startsWith("~/")) return join(homedir(), path.slice(2));
   return path;
@@ -140,11 +138,13 @@ export interface FuzzyFindParams {
  * trees are bounded by the tool timeout instead.
  */
 export function buildFuzzyFdArgs(params: FuzzyFindParams) {
-  const args = ["--color=never", "--print0", "--strip-cwd-prefix"];
+  const path = optionalPath(params.path);
+  const args = ["--color=never", "--print0"];
+  // fd rejects --strip-cwd-prefix with an explicit search path.
+  if (!path) args.push("--strip-cwd-prefix");
   if (params.hidden) args.push("--hidden");
   if (params.type) args.push("--type", FD_TYPE_FLAGS[params.type]);
   args.push("--", "");
-  const path = optionalPath(params.path);
   if (path) args.push(path);
   return args;
 }

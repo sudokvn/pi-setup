@@ -30,7 +30,7 @@ import {
   type ResolvedCatalog,
   type StoredCatalog,
 } from "./catalog.ts";
-import type { ProxyConfig, RouteApi } from "./config.ts";
+import { ROUTE_APIS, type ProxyConfig, type RouteApi } from "./config.ts";
 import { discover, type Discovery, type DiscoveryError } from "./discovery.ts";
 import {
   createResponsesTransport,
@@ -524,6 +524,7 @@ export function createProxyProvider(config: ProxyConfig): ProxyProvider {
     id: config.provider,
     name: config.name,
     baseUrl: config.root,
+    chatApis: ROUTE_APIS,
     auth: { apiKey: apiKeyAuth(config) },
     getModels: () => state.catalog.models,
     refreshModels: (context) =>

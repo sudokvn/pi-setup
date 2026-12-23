@@ -40,7 +40,7 @@ it("fd args: options are translated, clamped, and a flag-like pattern stays behi
       "10000",
       "--",
       "-rf",
-      "src",
+      "@src",
     ],
   );
 });
@@ -53,7 +53,7 @@ it("rg args: a flag-like pattern stays behind -- and case options are exclusive"
     caseSensitive: false,
     limit: 10,
   });
-  assert.deepEqual(args.slice(args.indexOf("--")), ["--", "--help", "lib"]);
+  assert.deepEqual(args.slice(args.indexOf("--")), ["--", "--help", "@lib"]);
   assert.isTrue(args.includes("--fixed-strings"));
   assert.isTrue(args.includes("--ignore-case"));
   assert.isFalse(args.includes("--smart-case"));
@@ -66,17 +66,9 @@ it("rg args: a flag-like pattern stays behind -- and case options are exclusive"
 it("fuzzy args: fd emits NUL-delimited candidates and the fzf query cannot become a flag", () => {
   assert.deepEqual(
     buildFuzzyFdArgs({ query: "usrctrl", path: "@src", type: "directory" }),
-    [
-      "--color=never",
-      "--print0",
-      "--strip-cwd-prefix",
-      "--type",
-      "d",
-      "--",
-      "",
-      "src",
-    ],
+    ["--color=never", "--print0", "--type", "d", "--", "", "@src"],
   );
+  assert.include(buildFuzzyFdArgs({ query: "usrctrl" }), "--strip-cwd-prefix");
   assert.deepEqual(buildFzfArgs({ query: "--help" }), [
     "--read0",
     "--print0",
